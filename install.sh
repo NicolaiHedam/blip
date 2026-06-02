@@ -1,33 +1,33 @@
 #!/bin/bash
-# blip installer — installs blip into your Claude Code config and wires the hooks.
-# Safe to re-run: it strips any previous blip hook entries before re-adding them,
-# and never touches non-blip hooks. A timestamped backup of settings.json is made.
+# snitchr installer — installs snitchr into your Claude Code config and wires the hooks.
+# Safe to re-run: it strips any previous snitchr hook entries before re-adding them,
+# and never touches non-snitchr hooks. A timestamped backup of settings.json is made.
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-DEST="$CLAUDE_DIR/hooks/blip"
+DEST="$CLAUDE_DIR/hooks/snitchr"
 SETTINGS="$CLAUDE_DIR/settings.json"
 
 bold() { printf '\033[1m%s\033[0m\n' "$1"; }
 warn() { printf '\033[33m%s\033[0m\n' "$1"; }
 ok()   { printf '\033[32m%s\033[0m\n' "$1"; }
 
-bold "Installing blip → $DEST"
+bold "Installing snitchr → $DEST"
 
 # ---- Dependency checks ----
 command -v jq >/dev/null 2>&1     || { warn "jq is required. Install with: brew install jq"; exit 1; }
-command -v afplay >/dev/null 2>&1 || { warn "afplay not found — blip currently targets macOS."; exit 1; }
+command -v afplay >/dev/null 2>&1 || { warn "afplay not found — snitchr currently targets macOS."; exit 1; }
 if ! command -v terminal-notifier >/dev/null 2>&1; then
   warn "terminal-notifier not found (recommended for desktop banners on macOS 13+)."
-  warn "  Install with: brew install terminal-notifier   (blip falls back to osascript without it)"
+  warn "  Install with: brew install terminal-notifier   (snitchr falls back to osascript without it)"
 fi
 
 # ---- Copy files ----
 mkdir -p "$DEST/packs"
-cp "$REPO_DIR/blip.sh" "$REPO_DIR/rename.sh" "$REPO_DIR/blip" "$DEST/"
+cp "$REPO_DIR/snitchr.sh" "$REPO_DIR/rename.sh" "$REPO_DIR/snitchr" "$DEST/"
 [ -f "$REPO_DIR/README.md" ] && cp "$REPO_DIR/README.md" "$DEST/"
-chmod +x "$DEST/blip.sh" "$DEST/rename.sh" "$DEST/blip"
+chmod +x "$DEST/snitchr.sh" "$DEST/rename.sh" "$DEST/snitchr"
 cp -R "$REPO_DIR/packs/." "$DEST/packs/"
 
 # config.json: don't overwrite an existing user config on re-install
@@ -62,9 +62,9 @@ fi
 [ -f "$SETTINGS" ] || echo '{}' > "$SETTINGS"
 cp "$SETTINGS" "$SETTINGS.bak.$(date +%Y%m%d-%H%M%S)"
 
-BS="$DEST/blip.sh"
+BS="$DEST/snitchr.sh"
 RN="$DEST/rename.sh"
-BLIP_HOOKS=$(cat <<EOF
+SNITCHR_HOOKS=$(cat <<EOF
 {
   "SessionStart":      [ { "matcher": "", "hooks": [ { "type": "command", "command": "$BS", "timeout": 10 } ] } ],
   "UserPromptSubmit":  [
@@ -82,13 +82,13 @@ EOF
 )
 
 tmp=$(mktemp)
-jq --argjson blip "$BLIP_HOOKS" '
-  # strip any prior blip hook groups (commands pointing at .../hooks/blip/), keep all others
+jq --argjson snitchr "$SNITCHR_HOOKS" '
+  # strip any prior snitchr hook groups (commands pointing at .../hooks/snitchr/), keep all others
   .hooks = ((.hooks // {}) | with_entries(
-    .value |= [ .[] | select( ([.hooks[].command] | any(test("/hooks/blip/"))) | not ) ]
+    .value |= [ .[] | select( ([.hooks[].command] | any(test("/hooks/snitchr/"))) | not ) ]
   ))
-  # append blip groups for each event
-  | reduce ($blip | to_entries[]) as $e (.;
+  # append snitchr groups for each event
+  | reduce ($snitchr | to_entries[]) as $e (.;
       .hooks[$e.key] = ((.hooks[$e.key] // []) + $e.value))
   # drop any event keys left empty
   | .hooks |= with_entries(select(.value | length > 0))
@@ -97,11 +97,11 @@ ok "Wired hooks into $SETTINGS (backup saved alongside)"
 
 # ---- Symlink the CLI ----
 if [ -d "$HOME/.local/bin" ]; then
-  ln -sf "$DEST/blip" "$HOME/.local/bin/blip"
-  ok "Linked CLI: ~/.local/bin/blip"
-  case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) warn "Add ~/.local/bin to your PATH to use the 'blip' command.";; esac
+  ln -sf "$DEST/snitchr" "$HOME/.local/bin/snitchr"
+  ok "Linked CLI: ~/.local/bin/snitchr"
+  case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) warn "Add ~/.local/bin to your PATH to use the 'snitchr' command.";; esac
 else
-  warn "~/.local/bin not found. Use the CLI via: $DEST/blip"
+  warn "~/.local/bin not found. Use the CLI via: $DEST/snitchr"
 fi
 
 echo
@@ -109,4 +109,4 @@ bold "Done. Next steps:"
 echo "  • Banners on macOS 13+: first notification needs you to click 'Allow',"
 echo "    then enable it under System Settings → Notifications → terminal-notifier (style: Banners)."
 echo "  • Hooks take effect in NEW Claude Code sessions."
-echo "  • Try it now:  blip status   and   blip test task.complete"
+echo "  • Try it now:  snitchr status   and   snitchr test task.complete"

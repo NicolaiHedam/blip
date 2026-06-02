@@ -1,4 +1,4 @@
-# blip
+# snitchr
 
 A lean, dependency-light terminal notification tool for **Claude Code**. On every
 Claude Code event it plays a random sound clip for the matching **category** and
@@ -14,14 +14,14 @@ Requires macOS, [`jq`](https://jqlang.github.io/jq/), and (recommended)
 
 ```bash
 brew install jq terminal-notifier
-git clone <your-repo-url> blip && cd blip
+git clone <your-repo-url> snitchr && cd snitchr
 ./install.sh
 ```
 
-The installer copies blip into `~/.claude/hooks/blip`, **merges** its hooks into
+The installer copies snitchr into `~/.claude/hooks/snitchr`, **merges** its hooks into
 `~/.claude/settings.json` (existing hooks are preserved; a backup is made), seeds
 a fallback `default` pack from your own macOS system sounds, and symlinks the
-`blip` CLI into `~/.local/bin`. Re-running it is safe.
+`snitchr` CLI into `~/.local/bin`. Re-running it is safe.
 
 > On macOS 13+ the first banner triggers an **Allow** prompt — accept it, then
 > set **System Settings → Notifications → terminal-notifier** to **Banners**.
@@ -48,35 +48,35 @@ engine globs the folder and random-picks, so multiple clips per category just
 work, with no back-to-back repeats.
 
 ```
-~/.claude/hooks/blip/packs/<pack>/sounds/<category>/
+~/.claude/hooks/snitchr/packs/<pack>/sounds/<category>/
 ```
 
 Make a new pack by copying the folder structure of an existing one, then
-`blip pack <name>`.
+`snitchr pack <name>`.
 
 ## CLI
 
 ```
-blip status                     show config
-blip on | off                   master switch
-blip volume 0.4                 playback volume (0.0–1.0)
-blip pack <name>                set active pack (when rotation is off)
-blip packs                      list packs
-blip category task.error off    toggle one category
-blip test [category]            play a category's sound now
-blip name "My Session"          label the current directory (writes ./.blip-name)
-blip rotation                   show rotation mode + list
-blip rotation mode <m>          off | round-robin | random | session
-blip rotation set a b c         replace the rotation list
-blip rotation add|remove <pack> edit the rotation list
+snitchr status                     show config
+snitchr on | off                   master switch
+snitchr volume 0.4                 playback volume (0.0–1.0)
+snitchr pack <name>                set active pack (when rotation is off)
+snitchr packs                      list packs
+snitchr category task.error off    toggle one category
+snitchr test [category]            play a category's sound now
+snitchr name "My Session"          label the current directory (writes ./.snitchr-name)
+snitchr rotation                   show rotation mode + list
+snitchr rotation mode <m>          off | round-robin | random | session
+snitchr rotation set a b c         replace the rotation list
+snitchr rotation add|remove <pack> edit the rotation list
 ```
 
 ## Session badge / naming
 
 The notification title is the session label, resolved as:
-`/blip-name <name>` (typed in chat) → `./.blip-name` file → git repo name → folder name.
+`/snitchr-name <name>` (typed in chat) → `./.snitchr-name` file → git repo name → folder name.
 
-Type `/blip-name Frontend` in any Claude Code session to label that terminal —
+Type `/snitchr-name Frontend` in any Claude Code session to label that terminal —
 it's intercepted before reaching the model.
 
 ## Pack rotation
@@ -89,7 +89,7 @@ it's intercepted before reaching the model.
 
 ## Debug
 
-`BLIP_DEBUG=1` makes `blip.sh` print the chosen pack/category/file to stderr.
+`SNITCHR_DEBUG=1` makes `snitchr.sh` print the chosen pack/category/file to stderr.
 
 ## License
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# blip — a lean terminal notification tool for Claude Code.
+# snitchr — a lean terminal notification tool for Claude Code.
 # Called by every Claude Code hook. Reads the event JSON on stdin, maps it to a
 # category, picks a random sound clip for that category from the active pack,
 # plays it, and shows a desktop notification + tab-title badge with the session label.
@@ -12,9 +12,9 @@ while [ -L "$SOURCE" ]; do
   SOURCE="$(readlink "$SOURCE")"
   [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
 done
-BLIP_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
-CONFIG="$BLIP_DIR/config.json"
-STATE="$BLIP_DIR/state.json"
+SNITCHR_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+CONFIG="$SNITCHR_DIR/config.json"
+STATE="$SNITCHR_DIR/state.json"
 
 # Never let a hook failure surface to Claude Code.
 exit_ok() { exit 0; }
@@ -90,7 +90,7 @@ resolve_pack() {
       fi ;;
     *) pack="$default_pack" ;;
   esac
-  [ -n "$pack" ] && [ -d "$BLIP_DIR/packs/$pack" ] || pack="$default_pack"
+  [ -n "$pack" ] && [ -d "$SNITCHR_DIR/packs/$pack" ] || pack="$default_pack"
   printf '%s' "$pack"
 }
 
@@ -121,10 +121,10 @@ fi
 [ "$(cfg ".categories.\"$CATEGORY\"")" = "true" ] || exit 0
 
 # ---- Resolve the session label (the badge) ----
-# Priority: explicit per-session name > .blip-name file in cwd > git repo > folder name.
+# Priority: explicit per-session name > .snitchr-name file in cwd > git repo > folder name.
 LABEL=$(jq -r --arg s "$SESSION_ID" '.sessions[$s].name // empty' "$STATE" 2>/dev/null)
-if [ -z "$LABEL" ] && [ -f "$CWD/.blip-name" ]; then
-  LABEL=$(head -n1 "$CWD/.blip-name" 2>/dev/null | tr -d '\r\n')
+if [ -z "$LABEL" ] && [ -f "$CWD/.snitchr-name" ]; then
+  LABEL=$(head -n1 "$CWD/.snitchr-name" 2>/dev/null | tr -d '\r\n')
 fi
 if [ -z "$LABEL" ]; then
   LABEL=$(git -C "$CWD" rev-parse --show-toplevel 2>/dev/null | xargs -I{} basename {} 2>/dev/null)
@@ -134,7 +134,7 @@ fi
 
 # ---- Friendly category text for the notification ----
 PACK=$(resolve_pack)
-PACK_DIR="$BLIP_DIR/packs/$PACK"
+PACK_DIR="$SNITCHR_DIR/packs/$PACK"
 MANIFEST="$PACK_DIR/manifest.json"
 CATLABEL=""
 [ -f "$MANIFEST" ] && CATLABEL=$(jq -r --arg c "$CATEGORY" '.categories[$c].label // empty' "$MANIFEST" 2>/dev/null)
@@ -160,7 +160,7 @@ if [ -d "$SOUND_DIR" ]; then
       pick="${cand[RANDOM % ${#cand[@]}]}"
     fi
     write_state '.last_clip = ((.last_clip // {}) | .[$c] = $f)' --arg c "$CATEGORY" --arg f "$pick"
-    [ -n "${BLIP_DEBUG:-}" ] && echo "blip: event=$EVENT category=$CATEGORY pack=$PACK label=$LABEL file=${pick#$BLIP_DIR/}" >&2
+    [ -n "${SNITCHR_DEBUG:-}" ] && echo "snitchr: event=$EVENT category=$CATEGORY pack=$PACK label=$LABEL file=${pick#$SNITCHR_DIR/}" >&2
     ( afplay -v "$VOL" "$pick" >/dev/null 2>&1 & ) &
   fi
 fi
@@ -173,7 +173,7 @@ if [ "$(cfg '.desktop_notifications')" = "true" ]; then
   [ -z "$TN" ] && [ -x /opt/homebrew/bin/terminal-notifier ] && TN=/opt/homebrew/bin/terminal-notifier
   [ -z "$TN" ] && [ -x /usr/local/bin/terminal-notifier ] && TN=/usr/local/bin/terminal-notifier
   if [ -n "$TN" ]; then
-    ( "$TN" -title "$LABEL" -message "$CATLABEL" -group "blip-$SESSION_ID" >/dev/null 2>&1 & ) &
+    ( "$TN" -title "$LABEL" -message "$CATLABEL" -group "snitchr-$SESSION_ID" >/dev/null 2>&1 & ) &
   else
     msg=$(printf '%s' "$CATLABEL" | sed 's/"/\\"/g')
     ttl=$(printf '%s' "$LABEL" | sed 's/"/\\"/g')

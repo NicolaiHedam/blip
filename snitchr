@@ -1,5 +1,5 @@
 #!/bin/bash
-# blip — management CLI for the blip notification tool.
+# snitchr — management CLI for the snitchr notification tool.
 set -uo pipefail
 
 SOURCE="${BASH_SOURCE[0]}"
@@ -8,8 +8,8 @@ while [ -L "$SOURCE" ]; do
   SOURCE="$(readlink "$SOURCE")"
   [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
 done
-BLIP_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
-CONFIG="$BLIP_DIR/config.json"
+SNITCHR_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+CONFIG="$SNITCHR_DIR/config.json"
 
 CATS=(session.start task.acknowledge task.complete task.error input.required resource.limit user.spam)
 
@@ -22,37 +22,37 @@ cfg() { local v; v=$(jq -r "$1" "$CONFIG" 2>/dev/null); [ "$v" = "null" ] && v="
 play_category() { # $1 = category
   local cat="$1" pack dir vol
   pack=$(cfg '.active_pack'); [ -n "$pack" ] || pack="default"
-  dir="$BLIP_DIR/packs/$pack/sounds/${cat//./_}"
+  dir="$SNITCHR_DIR/packs/$pack/sounds/${cat//./_}"
   vol=$(cfg '.volume'); [ -n "$vol" ] || vol=0.5
   shopt -s nullglob nocaseglob
   local files=("$dir"/*.aiff "$dir"/*.aif "$dir"/*.wav "$dir"/*.mp3 "$dir"/*.m4a "$dir"/*.caf)
   shopt -u nullglob nocaseglob
   if [ "${#files[@]}" -eq 0 ]; then echo "no sounds in $dir" >&2; return 1; fi
   local pick="${files[RANDOM % ${#files[@]}]}"
-  echo "playing: ${pick#$BLIP_DIR/}"
+  echo "playing: ${pick#$SNITCHR_DIR/}"
   afplay -v "$vol" "$pick"
 }
 
 usage() {
   cat <<'EOF'
-blip — terminal notification tool for Claude Code
+snitchr — terminal notification tool for Claude Code
 
 Usage:
-  blip status                 Show current configuration
-  blip on | off               Enable / disable all notifications
-  blip volume <0.0-1.0>       Set playback volume
-  blip pack <name>            Set the active sound pack (used when rotation is off)
-  blip packs                  List installed packs
-  blip rotation               Show rotation mode and pack list
-  blip rotation mode <m>      m = off | round-robin | random | session
-  blip rotation set a b c     Replace the rotation list
-  blip rotation add <pack>    Append a pack to the rotation
-  blip rotation remove <pack> Remove a pack from the rotation
-  blip category <cat> on|off  Toggle a single category
-  blip categories             List categories and their state
-  blip test [category]        Play a category's sound (default: task.complete)
-  blip name <label>           Label THIS directory (writes ./.blip-name)
-  blip help
+  snitchr status                 Show current configuration
+  snitchr on | off               Enable / disable all notifications
+  snitchr volume <0.0-1.0>       Set playback volume
+  snitchr pack <name>            Set the active sound pack (used when rotation is off)
+  snitchr packs                  List installed packs
+  snitchr rotation               Show rotation mode and pack list
+  snitchr rotation mode <m>      m = off | round-robin | random | session
+  snitchr rotation set a b c     Replace the rotation list
+  snitchr rotation add <pack>    Append a pack to the rotation
+  snitchr rotation remove <pack> Remove a pack from the rotation
+  snitchr category <cat> on|off  Toggle a single category
+  snitchr categories             List categories and their state
+  snitchr test [category]        Play a category's sound (default: task.complete)
+  snitchr name <label>           Label THIS directory (writes ./.snitchr-name)
+  snitchr help
 
 Categories: session.start task.acknowledge task.complete task.error
             input.required resource.limit user.spam
@@ -62,7 +62,7 @@ EOF
 cmd="${1:-status}"; shift || true
 case "$cmd" in
   status)
-    echo "blip @ $BLIP_DIR"
+    echo "snitchr @ $SNITCHR_DIR"
     echo "  enabled:       $(cfg '.enabled')"
     echo "  volume:        $(cfg '.volume')"
     echo "  active_pack:   $(cfg '.active_pack')"
@@ -73,17 +73,17 @@ case "$cmd" in
     echo "  categories:"
     for c in "${CATS[@]}"; do printf '    %-18s %s\n' "$c" "$(cfg ".categories.\"$c\"")"; done
     ;;
-  on)  set_cfg '.enabled = true';  echo "blip enabled" ;;
-  off) set_cfg '.enabled = false'; echo "blip disabled" ;;
+  on)  set_cfg '.enabled = true';  echo "snitchr enabled" ;;
+  off) set_cfg '.enabled = false'; echo "snitchr disabled" ;;
   volume)
-    [ -n "${1:-}" ] || { echo "usage: blip volume <0.0-1.0>" >&2; exit 1; }
+    [ -n "${1:-}" ] || { echo "usage: snitchr volume <0.0-1.0>" >&2; exit 1; }
     set_cfg ".volume = (\"$1\" | tonumber)"; echo "volume set to $1" ;;
   pack)
-    [ -n "${1:-}" ] || { echo "usage: blip pack <name>" >&2; exit 1; }
-    [ -d "$BLIP_DIR/packs/$1" ] || { echo "no such pack: $1 (see: blip packs)" >&2; exit 1; }
+    [ -n "${1:-}" ] || { echo "usage: snitchr pack <name>" >&2; exit 1; }
+    [ -d "$SNITCHR_DIR/packs/$1" ] || { echo "no such pack: $1 (see: snitchr packs)" >&2; exit 1; }
     set_cfg ".active_pack = \"$1\""; echo "active pack: $1" ;;
   packs)
-    for p in "$BLIP_DIR"/packs/*/; do [ -d "$p" ] && basename "$p"; done ;;
+    for p in "$SNITCHR_DIR"/packs/*/; do [ -d "$p" ] && basename "$p"; done ;;
   rotation)
     sub="${1:-show}"; shift || true
     case "$sub" in
@@ -94,26 +94,26 @@ case "$cmd" in
         m="${1:-}"
         case "$m" in
           off|round-robin|random|session) set_cfg ".pack_rotation_mode = \"$m\""; echo "rotation mode: $m" ;;
-          *) echo "usage: blip rotation mode <off|round-robin|random|session>" >&2; exit 1 ;;
+          *) echo "usage: snitchr rotation mode <off|round-robin|random|session>" >&2; exit 1 ;;
         esac ;;
       set)
-        [ "$#" -ge 1 ] || { echo "usage: blip rotation set <pack> [pack...]" >&2; exit 1; }
-        for p in "$@"; do [ -d "$BLIP_DIR/packs/$p" ] || { echo "no such pack: $p (see: blip packs)" >&2; exit 1; }; done
+        [ "$#" -ge 1 ] || { echo "usage: snitchr rotation set <pack> [pack...]" >&2; exit 1; }
+        for p in "$@"; do [ -d "$SNITCHR_DIR/packs/$p" ] || { echo "no such pack: $p (see: snitchr packs)" >&2; exit 1; }; done
         arr=$(printf '%s\n' "$@" | jq -Rn '[inputs]')
         set_cfg ".pack_rotation = $arr"; echo "rotation: $*" ;;
       add)
-        p="${1:-}"; [ -d "$BLIP_DIR/packs/$p" ] || { echo "no such pack: $p" >&2; exit 1; }
+        p="${1:-}"; [ -d "$SNITCHR_DIR/packs/$p" ] || { echo "no such pack: $p" >&2; exit 1; }
         set_cfg ".pack_rotation = (((.pack_rotation // []) - [\"$p\"]) + [\"$p\"])"; echo "added $p" ;;
       remove)
-        p="${1:-}"; [ -n "$p" ] || { echo "usage: blip rotation remove <pack>" >&2; exit 1; }
+        p="${1:-}"; [ -n "$p" ] || { echo "usage: snitchr rotation remove <pack>" >&2; exit 1; }
         set_cfg ".pack_rotation = ((.pack_rotation // []) - [\"$p\"])"; echo "removed $p" ;;
       clear)
         set_cfg '.pack_rotation = []'; echo "rotation list cleared" ;;
-      *) echo "usage: blip rotation [show|mode <m>|set <packs>|add <pack>|remove <pack>|clear]" >&2; exit 1 ;;
+      *) echo "usage: snitchr rotation [show|mode <m>|set <packs>|add <pack>|remove <pack>|clear]" >&2; exit 1 ;;
     esac ;;
   category)
     c="${1:-}"; s="${2:-}"
-    [ -n "$c" ] && { [ "$s" = "on" ] || [ "$s" = "off" ]; } || { echo "usage: blip category <cat> on|off" >&2; exit 1; }
+    [ -n "$c" ] && { [ "$s" = "on" ] || [ "$s" = "off" ]; } || { echo "usage: snitchr category <cat> on|off" >&2; exit 1; }
     val=$([ "$s" = "on" ] && echo true || echo false)
     set_cfg ".categories.\"$c\" = $val"; echo "$c -> $s" ;;
   categories)
@@ -121,8 +121,8 @@ case "$cmd" in
   test)
     play_category "${1:-task.complete}" ;;
   name)
-    [ -n "${1:-}" ] || { echo "usage: blip name <label>" >&2; exit 1; }
-    printf '%s\n' "$*" > "$PWD/.blip-name"; echo "this directory labelled: $*" ;;
+    [ -n "${1:-}" ] || { echo "usage: snitchr name <label>" >&2; exit 1; }
+    printf '%s\n' "$*" > "$PWD/.snitchr-name"; echo "this directory labelled: $*" ;;
   help|-h|--help) usage ;;
   *) echo "unknown command: $cmd" >&2; usage; exit 1 ;;
 esac
