@@ -1,0 +1,15 @@
+{
+  "name": "dahlgard",
+  "display_name": "Dahlgård",
+  "version": "1.0.0",
+  "description": "Custom voice pack.",
+  "categories": {
+    "session.start":    { "label": "Session started", "dir": "sounds/session_start" },
+    "task.acknowledge": { "label": "On it",            "dir": "sounds/task_acknowledge" },
+    "task.complete":    { "label": "Task complete",    "dir": "sounds/task_complete" },
+    "task.error":       { "label": "Something broke",  "dir": "sounds/task_error" },
+    "input.required":   { "label": "Needs your input", "dir": "sounds/input_required" },
+    "resource.limit":   { "label": "Resource limit",   "dir": "sounds/resource_limit" },
+    "user.spam":        { "label": "Easy there",       "dir": "sounds/user_spam" }
+  }
+}

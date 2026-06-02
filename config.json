@@ -1,0 +1,22 @@
+{
+  "enabled": true,
+  "volume": 0.5,
+  "active_pack": "dahlgard",
+  "pack_rotation": ["dahlgard"],
+  "pack_rotation_mode": "off",
+  "avoid_repeat": true,
+  "desktop_notifications": true,
+  "tab_title": true,
+  "categories": {
+    "session.start": true,
+    "task.acknowledge": false,
+    "task.complete": true,
+    "task.error": true,
+    "input.required": true,
+    "resource.limit": true,
+    "user.spam": true
+  },
+  "spam_threshold": 3,
+  "spam_window_seconds": 10,
+  "session_start_cooldown_seconds": 30
+}
