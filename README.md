@@ -7,6 +7,11 @@ shows a desktop notification + tab-title badge labelled with the session's name.
 Inspired by [peon-ping](https://github.com/), rebuilt as a small, hackable
 bash + `afplay` + `terminal-notifier` + `jq` tool (no compiled binaries).
 
+![snitchr demo](demo.gif)
+
+> The GIF shows the CLI. In use, each Claude Code event also plays a random sound
+> clip and pops a desktop banner labelled with the session name.
+
 ## Install
 
 Requires macOS, [`jq`](https://jqlang.github.io/jq/), and (recommended)
