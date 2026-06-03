@@ -14,7 +14,7 @@ Requires macOS, [`jq`](https://jqlang.github.io/jq/), and (recommended)
 
 ```bash
 brew install jq terminal-notifier
-git clone <your-repo-url> snitchr && cd snitchr
+git clone https://github.com/NicolaiHedam/snitchr.git && cd snitchr
 ./install.sh
 ```
 
