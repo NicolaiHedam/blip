@@ -35,12 +35,23 @@ MUTED_UNTIL=$(cfg '.muted_until'); [ -n "$MUTED_UNTIL" ] || MUTED_UNTIL=0
 case "$MUTED_UNTIL" in ''|*[!0-9]*) MUTED_UNTIL=0 ;; esac
 [ "$MUTED_UNTIL" -gt "$NOW" ] && exit 0
 
-# 2. Opt-in call detection. A video call holds a display-sleep assertion for as
-# long as it runs, which pmset reports in ~20ms with no permissions and no extra
-# dependency. Video playback holds one too, so this also mutes during YouTube.
+# 2. Opt-in call detection, read from pmset in ~20ms with no permissions and no
+# extra dependency. Two independent signals, because neither covers everything:
+#   audio-in                     coreaudiod publishes this while any app captures
+#                                the mic — catches Meet in a browser tab and
+#                                Slack huddles, which hold no sleep assertion.
+#   NoDisplaySleepAssertion      what Teams and Zoom actually hold during a call
+#                                ("Microsoft Teams Call in progress"). Verified
+#                                live on a Teams call, macOS 15.
+#   PreventUserIdleDisplaySleep  the modern spelling of the same thing; only the
+#                                system-wide summary uses it today, but match it
+#                                so a future macOS rename doesn't silently break.
+# Video playback holds a display assertion too, so this also mutes during YouTube.
 # caffeinate is excluded: keeping the machine awake on purpose is not a call.
 if [ "$(cfg '.mute_during_calls')" = "true" ]; then
-  if pmset -g assertions 2>/dev/null | grep 'PreventUserIdleDisplaySleep named:' | grep -qv '(caffeinate)'; then
+  if pmset -g assertions 2>/dev/null \
+    | grep -E 'audio-in |NoDisplaySleepAssertion named:|PreventUserIdleDisplaySleep named:' \
+    | grep -qv '(caffeinate)'; then
     exit 0
   fi
 fi

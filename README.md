@@ -66,7 +66,8 @@ snitchr status                     show config
 snitchr on | off                   master switch
 snitchr mute [45m]                 silence for a while, then un-mute itself (default 30m)
 snitchr unmute                     end a timed mute early
-snitchr calls on | off             auto-mute while something holds the display awake
+snitchr calls on | off             auto-mute while the mic is live or a call holds the display
+snitchr calls                      report whether a call is detected right now
 snitchr volume 0.4                 playback volume (0.0–1.0)
 snitchr pack <name>                set active pack (when rotation is off)
 snitchr packs                      list packs
@@ -84,11 +85,13 @@ snitchr rotation add|remove <pack> edit the rotation list
 `snitchr mute 45m` silences everything and un-mutes itself when the time is up, so a
 meeting can't leave you muted for the rest of the day. `snitchr on` also clears it.
 
-`snitchr calls on` mutes automatically for as long as something holds a display-sleep
-power assertion — which is what a video call does for its whole duration. It costs about
-20 ms per hook, needs no permissions and no extra dependency. Two things to know: video
-playback holds the same assertion, so this also mutes while you watch something, and
-`caffeinate` is ignored on purpose.
+`snitchr calls on` mutes automatically while the mic is captured by any app, or while
+something holds a display-sleep assertion — between them that covers Teams and Zoom calls,
+Meet in a browser tab, and Slack huddles. It costs about 20 ms per hook and needs no
+permissions. Two things to know: video playback holds a display assertion too, so this
+also mutes while you watch something, and `caffeinate` is ignored on purpose.
+
+`snitchr calls` on its own reports whether a call is being detected right now.
 
 ## Session badge / naming
 

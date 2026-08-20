@@ -47,6 +47,15 @@ human_left() { # $1 = seconds
   else printf '%ds' "$s"; fi
 }
 
+# Is something call-shaped happening right now? Must stay identical to the
+# detection in snitchr.sh — a drift between the two is what made `snitchr test`
+# look like the mute was broken.
+in_call() {
+  pmset -g assertions 2>/dev/null \
+    | grep -E 'audio-in |NoDisplaySleepAssertion named:|PreventUserIdleDisplaySleep named:' \
+    | grep -qv '(caffeinate)'
+}
+
 play_category() { # $1 = category
   local cat="$1" pack dir vol
   pack=$(cfg '.active_pack'); [ -n "$pack" ] || pack="default"
@@ -125,7 +134,9 @@ case "$cmd" in
     case "$s" in
       on)  set_cfg '.mute_during_calls = true';  echo "auto-mute during calls: on" ;;
       off) set_cfg '.mute_during_calls = false'; echo "auto-mute during calls: off" ;;
-      ''|show) echo "auto-mute during calls: $(cfg '.mute_during_calls')" ;;
+      ''|show)
+        echo "auto-mute during calls: $(cfg '.mute_during_calls')"
+        if in_call; then echo "call detected right now:  yes"; else echo "call detected right now:  no"; fi ;;
       *) echo "usage: snitchr calls on|off" >&2; exit 1 ;;
     esac ;;
   volume)
@@ -172,6 +183,13 @@ case "$cmd" in
   categories)
     for c in "${CATS[@]}"; do printf '%-18s %s\n' "$c" "$(cfg ".categories.\"$c\"")"; done ;;
   test)
+    # `test` is an explicit request for a sound, so it always plays — but say so
+    # when the hooks themselves are currently silent, or it reads as a bug.
+    left=$(mute_left)
+    [ "$left" -gt 0 ] && echo "note: muted for another $(human_left "$left") — hooks are silent; this test plays anyway"
+    if [ "$(cfg '.mute_during_calls')" = "true" ] && in_call; then
+      echo "note: a call is in progress — hooks are silent; this test plays anyway"
+    fi
     play_category "${1:-task.complete}" ;;
   name)
     [ -n "${1:-}" ] || { echo "usage: snitchr name <label>" >&2; exit 1; }
