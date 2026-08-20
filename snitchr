@@ -19,6 +19,34 @@ set_cfg() { # $1 = jq filter
 }
 cfg() { local v; v=$(jq -r "$1" "$CONFIG" 2>/dev/null); [ "$v" = "null" ] && v=""; printf '%s' "$v"; }
 
+# 45m | 2h | 90s | 30 (bare number = minutes) -> seconds
+parse_duration() {
+  local d="$1" n u
+  n="${d%[smhSMH]}"; u="${d#$n}"
+  case "$n" in ''|*[!0-9]*) return 1 ;; esac
+  case "$u" in
+    s|S) printf '%s' "$n" ;;
+    h|H) printf '%s' "$((n * 3600))" ;;
+    m|M|'') printf '%s' "$((n * 60))" ;;
+    *) return 1 ;;
+  esac
+}
+
+# Remaining mute in seconds, or 0 when not muted.
+mute_left() {
+  local until now
+  until=$(cfg '.muted_until'); case "$until" in ''|*[!0-9]*) until=0 ;; esac
+  now=$(date +%s)
+  [ "$until" -gt "$now" ] && printf '%s' "$((until - now))" || printf '0'
+}
+
+human_left() { # $1 = seconds
+  local s="$1"
+  if [ "$s" -ge 3600 ]; then printf '%dh %dm' "$((s / 3600))" "$(((s % 3600) / 60))"
+  elif [ "$s" -ge 60 ]; then printf '%dm' "$(((s + 59) / 60))"
+  else printf '%ds' "$s"; fi
+}
+
 play_category() { # $1 = category
   local cat="$1" pack dir vol
   pack=$(cfg '.active_pack'); [ -n "$pack" ] || pack="default"
@@ -40,6 +68,9 @@ snitchr — terminal notification tool for Claude Code
 Usage:
   snitchr status                 Show current configuration
   snitchr on | off               Enable / disable all notifications
+  snitchr mute [duration]        Silence for a while, then un-mute itself (default 30m)
+  snitchr unmute                 End a timed mute early
+  snitchr calls on|off           Auto-mute while a call or video holds the display awake
   snitchr volume <0.0-1.0>       Set playback volume
   snitchr pack <name>            Set the active sound pack (used when rotation is off)
   snitchr packs                  List installed packs
@@ -56,6 +87,8 @@ Usage:
 
 Categories: session.start task.acknowledge task.complete task.error
             input.required resource.limit user.spam
+
+Durations:  45m, 2h, 90s — a bare number means minutes.
 EOF
 }
 
@@ -64,6 +97,9 @@ case "$cmd" in
   status)
     echo "snitchr @ $SNITCHR_DIR"
     echo "  enabled:       $(cfg '.enabled')"
+    left=$(mute_left)
+    if [ "$left" -gt 0 ]; then echo "  muted:         yes ($(human_left "$left") left)"; else echo "  muted:         no"; fi
+    echo "  mute on calls: $(cfg '.mute_during_calls')"
     echo "  volume:        $(cfg '.volume')"
     echo "  active_pack:   $(cfg '.active_pack')"
     echo "  rotation:      $(cfg '.pack_rotation_mode') [$(jq -r '(.pack_rotation // []) | join(", ")' "$CONFIG" 2>/dev/null)]"
@@ -73,8 +109,25 @@ case "$cmd" in
     echo "  categories:"
     for c in "${CATS[@]}"; do printf '    %-18s %s\n' "$c" "$(cfg ".categories.\"$c\"")"; done
     ;;
-  on)  set_cfg '.enabled = true';  echo "snitchr enabled" ;;
+  # `on` also clears a timed mute, so it never looks like it did nothing.
+  on)  set_cfg '.enabled = true | .muted_until = 0';  echo "snitchr enabled" ;;
   off) set_cfg '.enabled = false'; echo "snitchr disabled" ;;
+  mute)
+    secs=$(parse_duration "${1:-30m}") || { echo "usage: snitchr mute [45m|2h|90s]" >&2; exit 1; }
+    [ "$secs" -gt 0 ] || { echo "usage: snitchr mute [45m|2h|90s]" >&2; exit 1; }
+    until=$(( $(date +%s) + secs ))
+    set_cfg ".muted_until = $until"
+    echo "muted for $(human_left "$secs") — back at $(date -r "$until" '+%H:%M')" ;;
+  unmute)
+    if [ "$(mute_left)" -gt 0 ]; then set_cfg '.muted_until = 0'; echo "unmuted"; else echo "not muted"; fi ;;
+  calls)
+    s="${1:-}"
+    case "$s" in
+      on)  set_cfg '.mute_during_calls = true';  echo "auto-mute during calls: on" ;;
+      off) set_cfg '.mute_during_calls = false'; echo "auto-mute during calls: off" ;;
+      ''|show) echo "auto-mute during calls: $(cfg '.mute_during_calls')" ;;
+      *) echo "usage: snitchr calls on|off" >&2; exit 1 ;;
+    esac ;;
   volume)
     [ -n "${1:-}" ] || { echo "usage: snitchr volume <0.0-1.0>" >&2; exit 1; }
     set_cfg ".volume = (\"$1\" | tonumber)"; echo "volume set to $1" ;;

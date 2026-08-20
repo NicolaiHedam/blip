@@ -1,5 +1,7 @@
 {
   "enabled": true,
+  "muted_until": 0,
+  "mute_during_calls": false,
   "volume": 0.5,
   "active_pack": "dahlgard",
   "pack_rotation": ["dahlgard"],

@@ -64,6 +64,9 @@ Make a new pack by copying the folder structure of an existing one, then
 ```
 snitchr status                     show config
 snitchr on | off                   master switch
+snitchr mute [45m]                 silence for a while, then un-mute itself (default 30m)
+snitchr unmute                     end a timed mute early
+snitchr calls on | off             auto-mute while something holds the display awake
 snitchr volume 0.4                 playback volume (0.0–1.0)
 snitchr pack <name>                set active pack (when rotation is off)
 snitchr packs                      list packs
@@ -75,6 +78,17 @@ snitchr rotation mode <m>          off | round-robin | random | session
 snitchr rotation set a b c         replace the rotation list
 snitchr rotation add|remove <pack> edit the rotation list
 ```
+
+## Going quiet
+
+`snitchr mute 45m` silences everything and un-mutes itself when the time is up, so a
+meeting can't leave you muted for the rest of the day. `snitchr on` also clears it.
+
+`snitchr calls on` mutes automatically for as long as something holds a display-sleep
+power assertion — which is what a video call does for its whole duration. It costs about
+20 ms per hook, needs no permissions and no extra dependency. Two things to know: video
+playback holds the same assertion, so this also mutes while you watch something, and
+`caffeinate` is ignored on purpose.
 
 ## Session badge / naming
 

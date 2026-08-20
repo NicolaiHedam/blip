@@ -27,6 +27,24 @@ cfg() { local v; v=$(jq -r "$1" "$CONFIG" 2>/dev/null); [ "$v" = "null" ] && v="
 
 [ "$(cfg '.enabled')" = "true" ] || exit 0
 
+NOW=$(date +%s)
+
+# ---- Mute gates (checked before anything expensive) ----
+# 1. A timed mute set by `snitchr mute 45m`, which expires on its own.
+MUTED_UNTIL=$(cfg '.muted_until'); [ -n "$MUTED_UNTIL" ] || MUTED_UNTIL=0
+case "$MUTED_UNTIL" in ''|*[!0-9]*) MUTED_UNTIL=0 ;; esac
+[ "$MUTED_UNTIL" -gt "$NOW" ] && exit 0
+
+# 2. Opt-in call detection. A video call holds a display-sleep assertion for as
+# long as it runs, which pmset reports in ~20ms with no permissions and no extra
+# dependency. Video playback holds one too, so this also mutes during YouTube.
+# caffeinate is excluded: keeping the machine awake on purpose is not a call.
+if [ "$(cfg '.mute_during_calls')" = "true" ]; then
+  if pmset -g assertions 2>/dev/null | grep 'PreventUserIdleDisplaySleep named:' | grep -qv '(caffeinate)'; then
+    exit 0
+  fi
+fi
+
 # ---- Read the hook event ----
 INPUT=$(cat 2>/dev/null)
 get() { printf '%s' "$INPUT" | jq -r "$1 // empty" 2>/dev/null; }
@@ -34,8 +52,6 @@ get() { printf '%s' "$INPUT" | jq -r "$1 // empty" 2>/dev/null; }
 EVENT=$(get '.hook_event_name')
 SESSION_ID=$(get '.session_id'); [ -n "$SESSION_ID" ] || SESSION_ID="default"
 CWD=$(get '.cwd'); [ -n "$CWD" ] || CWD=$(get '.workspace_roots[0]'); [ -n "$CWD" ] || CWD="$PWD"
-
-NOW=$(date +%s)
 
 # ---- Map hook event -> category ----
 CATEGORY=""
